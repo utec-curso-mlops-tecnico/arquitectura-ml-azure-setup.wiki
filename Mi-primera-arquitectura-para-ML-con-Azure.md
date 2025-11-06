@@ -432,3 +432,208 @@ az ml workspace show \
   --name $WORKSPACE_NAME \
   --output yaml
 ```
+
+## Parte 10: Gestión de Costos
+
+### 10.1 Apagar Compute Instance
+
+```bash
+# Detener compute instance para ahorrar costos
+az ml compute stop --name compute-dev
+
+# Iniciar cuando lo necesites
+az ml compute start --name compute-dev
+```
+
+**IMPORTANTE**: El Compute Instance cuesta ~$0.27/hora. ¡Apágalo cuando no lo uses!
+
+---
+
+### 10.2 Ver Estado de Cómputos
+
+```bash
+# Ver estado de todos los cómputos
+az ml compute list --output table
+```
+
+---
+
+### 10.3 Configurar Auto-Shutdown
+
+```bash
+# El Compute Instance puede configurarse para apagarse automáticamente
+az ml compute update \
+  --name compute-dev \
+  --idle-time-before-shutdown 30
+```
+
+**Explicación**: Se apaga automáticamente tras 30 minutos de inactividad.
+
+---
+
+## Parte 11: Limpieza de Recursos
+
+### 11.1 Eliminar Recursos Específicos
+
+```bash
+# Eliminar compute instance
+az ml compute delete --name compute-dev --yes
+
+# Eliminar compute cluster
+az ml compute delete --name cpu-cluster --yes
+
+# Eliminar endpoint (si lo creaste)
+az ml online-endpoint delete --name iris-endpoint --yes
+```
+
+---
+
+### 11.2 Eliminar Todo el Resource Group
+
+```bash
+# ⚠️ CUIDADO: Esto elimina TODOS los recursos
+az group delete \
+  --name $RESOURCE_GROUP \
+  --yes \
+  --no-wait
+```
+
+**Explicación**: Elimina todo lo creado en esta guía. Úsalo solo cuando termines.
+
+---
+
+## Resumen de Arquitectura
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                  AZURE MACHINE LEARNING WORKSPACE               │
+│                                                                  │
+│  ┌────────────────┐   ┌────────────────┐   ┌────────────────┐ │
+│  │    Compute     │──▶│   Training     │──▶│     Model      │ │
+│  │    Cluster     │   │   Pipeline     │   │   Registry     │ │
+│  │  (cpu-cluster) │   │  (MLflow)      │   │ (Versioning)   │ │
+│  └────────────────┘   └────────────────┘   └────────────────┘ │
+│           │                    │                    │           │
+└───────────┼────────────────────┼────────────────────┼───────────┘
+            │                    │                    │
+            ▼                    ▼                    ▼
+   ┌────────────────┐   ┌────────────────┐   ┌────────────────┐
+   │    Storage     │   │  Application   │   │   Key Vault    │
+   │    Account     │   │    Insights    │   │   (Secrets)    │
+   │  (Datasets,    │   │  (Monitoring)  │   │ (Credentials)  │
+   │   Models)      │   │                 │   │                │
+   └────────────────┘   └────────────────┘   └────────────────┘
+```
+
+---
+
+## Servicios Creados y sus Roles
+
+| Servicio | Rol en ML | Costo (Cuenta Gratuita) |
+|----------|-----------|-------------------------|
+| **Resource Group** | Contenedor de recursos | Gratis |
+| **Storage Account** | Almacenamiento de datos/modelos | Primeros 5GB gratis |
+| **Key Vault** | Gestión de secretos | 10K ops/mes gratis |
+| **Application Insights** | Monitoreo y telemetría | 5GB/mes gratis |
+| **Container Registry** | Imágenes Docker | Basic: incluido |
+| **ML Workspace** | Hub central de ML | Gratis (pagas por cómputo) |
+| **Compute Instance** | Desarrollo interactivo | ~$0.27/hora (APAGAR) |
+| **Compute Cluster** | Entrenamiento escalable | $0 cuando idle |
+
+---
+
+## Mejores Prácticas
+
+### ✅ Seguridad
+- Usa Key Vault para credenciales
+- Habilita RBAC (Role-Based Access Control)
+- No expongas claves en código
+
+### ✅ Costos
+- Apaga Compute Instances cuando no uses
+- Usa min_instances=0 en Compute Clusters
+- Monitorea costos regularmente
+
+### ✅ MLOps
+- Versiona datos y modelos
+- Usa MLflow para tracking
+- Automatiza con pipelines
+
+### ✅ Reproducibilidad
+- Define entornos con conda/docker
+- Parametriza experimentos
+- Documenta configuraciones
+
+---
+
+## Recursos Adicionales
+
+- **Azure ML Documentation**: https://docs.microsoft.com/azure/machine-learning
+- **Azure ML CLI Reference**: https://docs.microsoft.com/cli/azure/ml
+- **MLflow Documentation**: https://mlflow.org/docs/latest/index.html
+- **Azure Free Account**: https://azure.microsoft.com/free
+
+---
+
+## Troubleshooting
+
+### Error: "Subscription not found"
+```bash
+az account list --output table
+az account set --subscription <SUBSCRIPTION_ID>
+```
+
+### Error: "Resource already exists"
+```bash
+# Añade timestamp a nombres únicos
+STORAGE_ACCOUNT="stmlops$(date +%s)"
+```
+
+### Error: "Quota exceeded"
+```bash
+# Verifica cuotas de tu región
+az vm list-usage --location $LOCATION --output table
+```
+
+### Compute cluster no escala
+```bash
+# Verifica estado del cluster
+az ml compute show --name cpu-cluster
+# Verifica cuotas
+az ml quota list --location $LOCATION
+```
+
+---
+
+## Comandos de Verificación Rápida
+
+```bash
+# Ver todos los recursos
+az resource list --resource-group $RESOURCE_GROUP --output table
+
+# Ver workspace
+az ml workspace show --name $WORKSPACE_NAME
+
+# Ver cómputos
+az ml compute list --output table
+
+# Ver jobs
+az ml job list --output table
+
+# Ver modelos
+az ml model list --output table
+
+# Ver datastores
+az ml datastore list --output table
+```
+
+---
+
+**Fin de la Guía** 🎉
+
+Esta arquitectura te permite desarrollar proyectos de Machine Learning end-to-end con:
+- ✅ Escalabilidad
+- ✅ Reproducibilidad
+- ✅ Monitoreo
+- ✅ Seguridad
+- ✅ Control de costos
